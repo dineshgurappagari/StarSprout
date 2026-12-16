@@ -2,6 +2,7 @@
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from mission_generator import generate_mission
+from fastapi.responses import FileResponse
 
 # Create FastAPI application
 app = FastAPI(
@@ -87,6 +88,4 @@ def get_last_missions():
 # Home endpoint
 @app.get("/")
 def home():
-    return {
-        "message": "Welcome to StarSprout Mission Generator!"
-    }
+    return FileResponse("index.html")
