@@ -17,7 +17,7 @@ The difficulty level ranges from **1 to 5**, scaling both the mission complicati
 - Generate unique, non-repetitive space mission descriptions using compositional slot factorization and recency-penalized diversity sampling.
 - Support four mission themes (`exploration`, `intrigue`, `combat`, `rescue`) with fixed theme invariants (`navigate the asteroid field`, `uncover the traitor`, `break the enemy blockade`, `answer the distress call`).
 - Scale mission complications and rewards across difficulty levels `1` to `5`.
-- Interactive **Mission Command** web UI (`index.html`) plus auto-generated Swagger API docs (`/docs`).
+- Interactive **Mission Command** web interface (`index.html`) plus auto-generated Swagger API docs (`/docs`).
 - Strict input validation returning HTTP `400` responses with descriptive error messages for invalid, missing, or empty fields.
 - Store the last five generated missions in an in-memory bounded queue (`collections.deque(maxlen=5)`) and expose them via `GET /last-missions`.
 - Automated unit and API integration tests using `pytest`.
@@ -51,3 +51,140 @@ StarSprout/
 ├── requirements.txt
 └── tests/
     └── test_missions.py
+```
+
+## Installation and Setup
+
+### 1. Clone the repository
+
+```bash
+git clone [https://github.com/dineshgurappagari/StarSprout.git](https://github.com/dineshgurappagari/StarSprout.git)
+cd StarSprout
+```
+
+### 2. Create a virtual environment
+
+```bash
+python -m venv venv
+```
+
+### 3. Activate the virtual environment
+
+For Windows (PowerShell / Command Prompt):
+
+```bash
+venv\Scripts\activate
+```
+
+For macOS / Linux:
+
+```bash
+source venv/bin/activate
+```
+
+### 4. Install dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+## Running the Application & Tests
+
+Run the automated test suite:
+
+```bash
+pytest
+```
+
+Start the FastAPI server:
+
+```bash
+uvicorn main:app --reload
+```
+
+Open in your browser:
+- **Mission Command Web UI:** `http://127.0.0.1:8000/`
+- **Interactive Swagger API Docs:** `http://127.0.0.1:8000/docs`
+
+## API Endpoints
+
+### 1. Generate Mission
+
+**Method:** `POST`  
+**Endpoint:** `/generate-mission`
+
+**Example Request:**
+
+```json
+{
+  "theme": "intrigue",
+  "difficulty": 2
+}
+```
+
+**Example Response (`200 OK`):**
+
+```json
+{
+  "theme": "intrigue",
+  "difficulty": 2,
+  "mission": "In Port Meridian, uncover the traitor and intercept the encrypted ledger. Expect level 2 challenges: thruster fuel reserves are running low. Reward: 1,200 Galactic Credits."
+}
+```
+
+**Validation Error Example (`400 Bad Request`):**
+
+```json
+{
+  "error": "Invalid theme 'unknown'. Allowed themes: exploration, intrigue, combat, rescue. Invalid difficulty '6'. Must be between 1 and 5."
+}
+```
+
+### 2. Retrieve Last Five Missions
+
+**Method:** `GET`  
+**Endpoint:** `/last-missions`
+
+Returns up to the five most recently generated missions stored in memory:
+
+```json
+{
+  "count": 5,
+  "missions": [
+    "In the Glass Nebula, navigate the asteroid field and map a hidden ice moon. Expect level 3 challenges: pirates are watching every exit vector. Reward: a prototype cloaking module."
+  ]
+}
+```
+
+### 3. Mission Command UI & Health Check
+
+- **`GET /`**: Serves the interactive Mission Command web interface (`index.html`).
+- **`GET /health`**: Returns service status and supported themes.
+
+## Input Validation & Edge Cases
+
+- `theme` must be one of `exploration`, `intrigue`, `combat`, or `rescue` (case-insensitive).
+- `difficulty` must be an integer between `1` and `5`.
+- Empty strings (`""`), `null` values, booleans, missing fields, or malformed JSON payloads return HTTP `400` responses with descriptive error messages without crashing.
+
+## Mission History
+
+The application stores the last five generated missions in an in-memory `collections.deque(maxlen=5)`. When a sixth mission is generated, the oldest entry is automatically evicted.
+
+**Note:** Mission history is stored in memory and resets when the server restarts.
+
+## AI Usage Disclosure
+
+- **AI Tools Used:** ChatGPT, Gemini, and GitHub Copilot (in VS Code).
+- **Parts Touched:** Used for initial FastAPI scaffolding, designing the compositional diversity-sampling selection logic in `mission_generator.py`, refining HTTP `400` validation edge cases and Swagger request schemas in `main.py`, styling the Mission Command UI in `index.html`, and structuring `tests/test_missions.py` and this `README.md`.
+- **Verified and Changed:** Manually reviewed all generated code, resolved Git merge conflicts, removed virtual environment artifacts from version control, executed all 7 automated tests with `pytest`, and verified every endpoint (`POST /generate-mission`, `GET /last-missions`, and invalid/empty input cases) locally via Swagger UI and the web interface.
+
+## Future Improvements
+
+- Persist mission history and designer ratings in a lightweight database (e.g., SQLite or PostgreSQL).
+- Train a lightweight preference ranker or contextual bandit on designer feedback to personalize slot selection.
+- Add optional LLM paraphrasing with a deterministic guardrail fallback for richer narrative variety.
+
+## Author
+
+Developed by **GURAPPAGARI** as part of the AidenAI Build Round assignment.
