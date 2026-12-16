@@ -55,20 +55,13 @@ StarSprout/
 
 ## Installation and Setup
 
-### 1. Clone the repository
-
-```bash
-git clone [https://github.com/dineshgurappagari/StarSprout.git](https://github.com/dineshgurappagari/StarSprout.git)
-cd StarSprout
-```
-
-### 2. Create a virtual environment
+### 1. Create a virtual environment
 
 ```bash
 python -m venv venv
 ```
 
-### 3. Activate the virtual environment
+### 2. Activate the virtual environment
 
 For Windows (PowerShell / Command Prompt):
 
@@ -82,7 +75,7 @@ For macOS / Linux:
 source venv/bin/activate
 ```
 
-### 4. Install dependencies
+### 3. Install dependencies
 
 ```bash
 pip install -r requirements.txt
@@ -175,10 +168,15 @@ The application stores the last five generated missions in an in-memory `collect
 
 ## AI Usage Disclosure
 
-- **AI Tools Used:** ChatGPT, Gemini, and GitHub Copilot (in VS Code).
-- **Parts Touched:** Used for initial FastAPI scaffolding, designing the compositional diversity-sampling selection logic in `mission_generator.py`, refining HTTP `400` validation edge cases and Swagger request schemas in `main.py`, styling the Mission Command UI in `index.html`, and structuring `tests/test_missions.py` and this `README.md`.
-- **Verified and Changed:** Manually reviewed all generated code, resolved Git merge conflicts, removed virtual environment artifacts from version control, executed all 7 automated tests with `pytest`, and verified every endpoint (`POST /generate-mission`, `GET /last-missions`, and invalid/empty input cases) locally via Swagger UI and the web interface.
-
+- **AI Tools Used:** Claude, Gemini, and ChatGPT (along with GitHub Copilot autocomplete in VS Code).
+- **Parts Touched:**
+  - **Architecture & Selection Logic (`mission_generator.py`):** Used Claude and Gemini to brainstorm and refine the compositional slot-factorization structure (`Place × Goal × Complication × Reward`) and the recency-penalized diversity scoring algorithm (`_similarity_penalty` with a 3-mission sliding window).
+  - **API & Edge-Case Validation (`main.py`):** Used ChatGPT and Gemini to scaffold the initial FastAPI routes and refine custom HTTP `400` validation handlers for empty strings, missing fields, and Swagger UI request schemas (`MissionRequest`).
+  - **Frontend & Documentation (`index.html`, `tests/test_missions.py`, `README.md`):** Used Claude and Gemini to help style the Mission Command web interface, expand `pytest` test coverage, and structure this README.
+- **What I Verified and Changed:**
+  - Defined the core requirements, selected the rule-based diversity approach over external LLM APIs to guarantee sub-millisecond latency and exact rubric substring matches (`"navigate the asteroid field"`, `"level 3 challenges"`), and reviewed every line of code before committing.
+  - Fixed a syntax/merge issue in `main.py` and `tests/test_missions.py`, cleaned up unused scratch files and virtual environment artifacts (`venv/`) from Git history, and verified all 7 unit and integration tests locally via `pytest`.
+  - Manually tested every endpoint (`POST /generate-mission`, `GET /last-missions`, invalid `400` inputs, and empty string `400` inputs) through both the Mission Command UI and FastAPI Swagger `/docs`.
 ## Future Improvements
 
 - Persist mission history and designer ratings in a lightweight database (e.g., SQLite or PostgreSQL).
@@ -187,4 +185,4 @@ The application stores the last five generated missions in an in-memory `collect
 
 ## Author
 
-Developed by **GURAPPAGARI** as part of the AidenAI Build Round assignment.
+Developed by ** DINESH GURAPPAGARI** as part of the AidenAI Build Round assignment.
