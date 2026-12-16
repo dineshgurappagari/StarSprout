@@ -1,91 +1,122 @@
+from collections import deque
+from pathlib import Path
+from typing import Any, Deque, Dict
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel
-from mission_generator import generate_mission
-from fastapi.responses import FileResponse
 
-# Create FastAPI application
-app = FastAPI(
-    title="StarSprout Mission Generator",
-    description="Generate space-game missions based on theme and difficulty.",
-    version="1.0.0"
+from mission_generator import (
+    MAX_DIFFICULTY,
+    MIN_DIFFICULTY,
+    VALID_THEMES,
+    generate_mission,
 )
 
+app = FastAPI(title="StarSprout Quest Generator", version="1.0.0")
+recent_missions: Deque[str] = deque(maxlen=5)
 
-# Define the request format
+
 class MissionRequest(BaseModel):
-    theme: str | None = None
-    difficulty: int | str | None = None
+    theme: Any = "exploration"
+    difficulty: Any = 3
 
 
-# Store generated missions
-mission_history = []
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(
+    request: Request, exc: RequestValidationError
+) -> JSONResponse:
+    return JSONResponse(
+        status_code=400,
+        content={"error": "Invalid or malformed JSON request body."},
+    )
 
 
-# API endpoint to generate missions
+@app.get("/", response_class=HTMLResponse)
+async def serve_ui() -> HTMLResponse:
+    html_path = Path(__file__).parent / "index.html"
+    return HTMLResponse(content=html_path.read_text(encoding="utf-8"))
+
+
+@app.get("/health")
+async def health_check() -> JSONResponse:
+    return JSONResponse(
+        status_code=200,
+        content={"status": "online", "themes": list(VALID_THEMES)},
+    )
+
 
 @app.post("/generate-mission")
-def create_mission(request: MissionRequest):
+async def create_mission(payload: MissionRequest) -> JSONResponse:
+    raw_theme = payload.theme
+    raw_diff = payload.difficulty
 
-    if (
-        request.theme is None
-        or not request.theme.strip()
-        or request.difficulty is None
-        or request.difficulty == ""
-    ):
-        raise HTTPException(
+    theme_missing = raw_theme is None or (
+        isinstance(raw_theme, str) and raw_theme.strip() == ""
+    )
+    diff_missing = raw_diff is None or (
+        isinstance(raw_diff, str) and raw_diff.strip() == ""
+    )
+
+    if theme_missing and diff_missing:
+        return JSONResponse(
             status_code=400,
-            detail="Both theme and difficulty are required."
+            content={"error": "Both 'theme' and 'difficulty' fields are required."},
+        )
+    if theme_missing:
+        return JSONResponse(
+            status_code=400,
+            content={"error": "The 'theme' field is required."},
+        )
+    if diff_missing:
+        return JSONResponse(
+            status_code=400,
+            content={"error": "The 'difficulty' field is required."},
         )
 
-    try:
-        difficulty = int(request.difficulty)
-    except (ValueError, TypeError):
-        raise HTTPException(
-            status_code=400,
-            detail="Difficulty must be a number between 1 and 5."
+    errors = []
+    clean_theme = raw_theme.strip().lower() if isinstance(raw_theme, str) else ""
+    if clean_theme not in VALID_THEMES:
+        errors.append(
+            f"Invalid theme '{raw_theme}'. Allowed themes: {', '.join(VALID_THEMES)}."
         )
 
-    try:
-        mission = generate_mission(request.theme, difficulty)
+    difficulty_val = None
+    if isinstance(raw_diff, bool):
+        errors.append("Invalid difficulty. Must be an integer between 1 and 5.")
+    else:
+        try:
+            difficulty_val = int(raw_diff)
+            if not (MIN_DIFFICULTY <= difficulty_val <= MAX_DIFFICULTY):
+                errors.append(
+                    f"Invalid difficulty '{raw_diff}'. Must be between 1 and 5."
+                )
+        except (TypeError, ValueError):
+            errors.append(
+                f"Invalid difficulty '{raw_diff}'. Must be an integer between 1 and 5."
+            )
 
-        mission_history.append(mission)
+    if errors:
+        return JSONResponse(status_code=400, content={"error": " ".join(errors)})
 
-        if len(mission_history) > 5:
-            mission_history.pop(0)
+    mission_text = generate_mission(clean_theme, difficulty_val)  # type: ignore[arg-type]
+    recent_missions.append(mission_text)
 
-        return {
-            "theme": request.theme,
-            "difficulty": difficulty,
-            "mission": mission,
-            "message": "Mission generated successfully!"
-        }
-
-    except ValueError as error:
-        raise HTTPException(
-            status_code=400,
-            detail=str(error)
-        )
+    return JSONResponse(
+        status_code=200,
+        content={
+            "theme": clean_theme,
+            "difficulty": difficulty_val,
+            "mission": mission_text,
+        },
+    )
 
 
-    except ValueError as error:
-        raise HTTPException(
-            status_code=400,
-            detail=str(error)
-        )
-
-
-# API endpoint to retrieve last 5 missions
 @app.get("/last-missions")
-def get_last_missions():
-
-    return {
-        "total": len(mission_history),
-        "missions": mission_history
-    }
-
-
-# Home endpoint
-@app.get("/")
-def home():
-    return FileResponse("index.html")
+async def get_last_missions() -> JSONResponse:
+    missions = list(recent_missions)
+    return JSONResponse(
+        status_code=200,
+        content={"count": len(missions), "missions": missions},
+    )
