@@ -185,4 +185,4 @@ The application stores the last five generated missions in an in-memory `collect
 
 ## Author
 
-Developed by ** DINESH GURAPPAGARI** as part of the AidenAI Build Round assignment.
+Developed by **DINESH GURAPPAGARI** as part of the AidenAI Build Round assignment.
